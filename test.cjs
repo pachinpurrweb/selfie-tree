@@ -1,11 +1,11 @@
 const fs=require('fs'),assert=require('assert'),crypto=require('crypto')
-process.env.DOMAIN='tree.example.org'
+process.env.DOMAIN='192.0.2.10'
 const room=crypto.randomBytes(16).toString('hex'), key=crypto.randomBytes(24).toString('hex')
 const mockFS={...fs,mkdirSync(){},existsSync:()=>true,readFileSync:(p,...args)=>p==='data/settings.json'?JSON.stringify({room,key}):fs.readFileSync(p,...args)}
 let handler
 require('http').createServer=f=>{handler=f;return {listen(){}}}
 const s=fs.readFileSync('fir.js','utf8').replace("'data/fir.db'","':memory:'")
-new Function('require',s)(id=>id==='fs'?mockFS:require(id))
+const makeTestQR=new Function('require',s+'\nreturn makeQR')(id=>id==='fs'?mockFS:require(id))
 for(const file of ['fir.html','fir-demo.html'])new Function(fs.readFileSync(file,'utf8').split('<script>')[1].split('</script>')[0])
 async function request(method,path,cookie='',b=null,token=''){
 let q=require('stream').Readable.from(b?[b]:[]);Object.assign(q,{method,url:'/'+room+'/'+path,headers:{cookie,'content-type':'image/jpeg',authorization:'Bearer '+token}});let code,body,h={};await handler(q,{setHeader(k,v){h[k]=v},writeHead(c){code=c},end(x){body=x}});return {code,body,h}}
@@ -23,7 +23,7 @@ assert.equal(new Set(replies.map(r=>r.body)).size,50)
 assert.equal((await request('POST','add',cookies[0],frames[1])).code,409)
 assert.equal(JSON.parse((await request('GET','list')).body).length,50)
 console.log('50 OK',Date.now()-start,process.memoryUsage().rss/1048576)
-assert.match((await request('GET','qr')).body,/<svg/)
+assert.equal((await request('GET','qr')).body,makeTestQR('https://192.0.2.10/'+room+'/'))
 const more=await Promise.all(frames.map(async b=>request('POST','add',(await request('GET','list')).h['Set-Cookie'].split(';')[0],b)))
 assert(more.every(r=>r.code===200))
 assert.equal((await request('POST','add',(await request('GET','list')).h['Set-Cookie'].split(';')[0],frames[0])).code,409)

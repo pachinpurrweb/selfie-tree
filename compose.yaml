@@ -3,17 +3,19 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+      DOMAIN: ${SERVER_IP:?Run start.sh}
     volumes:
       - photos:/app/data
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2.11.7-alpine
     restart: unless-stopped
-    command: ["caddy", "reverse-proxy", "--from", "https://${DOMAIN}", "--to", "tree:3088"]
+    environment:
+      SERVER_IP: ${SERVER_IP:?Run start.sh}
     ports:
       - "80:80"
       - "443:443"
     volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - certificates:/data
     depends_on:
       - tree

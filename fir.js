@@ -11,6 +11,10 @@ if(!fs.existsSync(config)){
 const {room:ROOM,key}=JSON.parse(fs.readFileSync(config))
 const ADMIN_HASH=crypto.createHash('sha256').update(key).digest('hex')
 const base='/'+ROOM+'/',url='https://'+DOMAIN+base
+if(process.argv[2]==='link'){
+ console.log('Ссылка для участников',url)
+ process.exit(0)
+}
 if(process.argv[2]==='info'){
  console.log('Ссылка для участников',url)
  console.log('Пример с 50 шариками',url+'test50/')
